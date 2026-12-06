@@ -12,11 +12,11 @@ on:
         description: "Sıkıştırma türü"
         type: choice
         required: false
-        default: "KAPALI (varsayılan)"
+        default: "ESD (küçük boyut, yavaş - varsayılan)"
         options:
-          - "KAPALI (varsayılan)"
+          - "ESD (küçük boyut, yavaş - varsayılan)"
           - "WIM (büyük boyut, hızlı)"
-          - "ESD (küçük boyut, yavaş)"
+          - "KAPALI (sıkıştırmasız)"
       skip_edge:
         description: "Edge kurulumunu atla (SkipEdge=1)"
         type: boolean
@@ -279,7 +279,7 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ github.event_name }}" -eq "schedule") {
-            $compType    = "KAPALI (varsayılan)"
+            $compType    = "ESD (küçük boyut, yavaş - varsayılan)"
             $skipEdge    = "1"
             $skipWebView = "1"
             $enableNet35 = "0"
