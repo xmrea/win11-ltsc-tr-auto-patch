@@ -366,23 +366,12 @@ jobs:
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "iso_sha256=$hash" >> $env:GITHUB_OUTPUT
 
-      - name: Create Git tag
-        if: steps.check.outputs.run == 'true'
-        shell: pwsh
-        run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          $tag = "${{ steps.iso.outputs.tag }}"
-          if (-not (git tag -l $tag)) {
-            git tag $tag
-            git push origin $tag
-          }
-
       - name: Create Release
         if: steps.check.outputs.run == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.iso.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: ${{ steps.iso.outputs.tag }}
           body: |
             ISO SHA256: ${{ steps.iso.outputs.iso_sha256 }}
