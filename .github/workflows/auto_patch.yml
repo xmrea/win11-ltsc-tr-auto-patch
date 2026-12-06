@@ -9,13 +9,13 @@ on:
         required: false
         default: false
       ini_mode:
-        description: "W10UI.ini modu (wim=hızlı WIM, esd=küçük ESD, default=repo varsayılanı)"
+        description: "W10UI.ini modu (esd=küçük ESD, wim=hızlı WIM, default=repo varsayılanı)"
         type: choice
         required: false
-        default: "wim"
+        default: "esd"
         options:
-          - wim
           - esd
+          - wim
           - default
   schedule:
     - cron: "0 6 * * *"  # Her gün 09:00 TR saatinde yeni kümülatif güncelleme kontrolü
@@ -255,7 +255,7 @@ jobs:
         shell: pwsh
         run: |
           $mode = "${{ inputs.ini_mode }}"
-          if (-not $mode) { $mode = "wim" }
+          if (-not $mode) { $mode = "esd" }
           if ($mode -eq "esd") {
             Copy-Item "${{ github.workspace }}\myini\W10UI.ini" "${{ github.workspace }}\patcher\W10UI.ini" -Force
           } elseif ($mode -eq "wim") {
