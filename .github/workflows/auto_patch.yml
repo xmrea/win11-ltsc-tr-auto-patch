@@ -80,8 +80,8 @@ jobs:
               if ($rel.expected_hash -notmatch '^[a-f0-9]{64}$') {
                 $errors += "${loc}/${build}: expected_hash is not a 64-char hex string"
               }
-              if (-not $rel.remote_url) {
-                $errors += "${loc}/${build}: remote_url is missing"
+              if (-not $rel.base_tag) {
+                $errors += "${loc}/${build}: base_tag is missing"
               }
             }
           }
@@ -94,16 +94,15 @@ jobs:
             $ver = $cfg.versions[$build]
             foreach ($locale in $cfg.locales) {
               $rel = $cfg.releases[$locale][$build]
-              if (-not $rel -or -not $rel.expected_hash -or -not $rel.remote_url) { continue }
+              if (-not $rel -or -not $rel.expected_hash -or -not $rel.base_tag) { continue }
               $meta4Build = $build -replace '_iot$', ''
               $matrix += [PSCustomObject]@{
                 name          = "$($ver.name) ($locale)"
                 locale        = $locale.ToLower()
                 release_tag   = $rel.release_tag
+                base_tag      = $rel.base_tag
                 iso_label     = $ver.iso_label
                 expected_hash = $rel.expected_hash.ToLower()
-                remote_url    = $rel.remote_url
-                fallback_url  = if ($rel.fallback_url) { $rel.fallback_url } else { "" }
                 meta4_file    = "script_${meta4Build}_x64.meta4"
               }
             }
@@ -190,7 +189,7 @@ jobs:
       - name: Prepare workspace
         if: steps.check.outputs.run == 'true'
         shell: pwsh
-        run: New-Item -ItemType Directory -Force -Path patcher, release
+        run: New-Item -ItemType Directory -Force -Path download, patcher, release
 
       - name: Clone patch scripts
         if: steps.check.outputs.run == 'true'
@@ -204,18 +203,27 @@ jobs:
             if ($i -lt $maxAttempts) { Start-Sleep -Seconds 120 } else { throw "git clone failed" }
           }
 
-      - name: Set up Python for remote ISO download
+      - name: Download base ISO parts from repo Release
         if: steps.check.outputs.run == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Write-Host "Downloading base ISO from release tag: ${{ matrix.version.base_tag }}"
+          gh release download "${{ matrix.version.base_tag }}" --repo "${{ github.repository }}" --dir "download"
+          if ($LASTEXITCODE -ne 0) { throw "gh release download failed" }
+          Get-ChildItem download | Format-Table Name, Length
 
-      - name: Download base ISO from remote URL
+      - name: Extract base ISO and free disk space
         if: steps.check.outputs.run == 'true'
         shell: pwsh
         run: |
-          python -m pip install --quiet curl_cffi
-          python .github/scripts/download_iso.py "patcher\base.iso" "${{ matrix.version.remote_url }}" "${{ matrix.version.fallback_url }}"
+          $sevenZip = "${{ env.SEVENZIP }}"
+          $archive = Get-ChildItem download -Filter *.001 | Select-Object -First 1
+          if (-not $archive) { throw "No .001 split archive found in download folder" }
+          & $sevenZip x $archive.FullName -o"patcher" -y
+          if ($LASTEXITCODE -ne 0) { throw "7z extraction failed with exit code $LASTEXITCODE" }
+          Remove-Item -Recurse -Force download
 
       - name: Verify ISO SHA256
         if: steps.check.outputs.run == 'true'
