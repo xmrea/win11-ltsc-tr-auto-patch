@@ -31,9 +31,9 @@ Actions sekmesinden **Run workflow** dediğinizde aşağıdaki seçenekleri öze
 
 * **`force_build`** *(varsayılan: kapalı)*: Yeni yama çıkmasa bile mevcut yamalarla yeniden ISO derler.
 * **`compression_type`** *(Sıkıştırma türü)*:
-  * `KAPALI (varsayılan)`: `install.wim` (`wim2esd = 0`) + 7-Zip sıkıştırmasız bölme (`-mx0`). Ekstra sıkıştırma yapmaz, en hızlı derlemedir.
+  * `ESD (küçük boyut, yavaş - varsayılan)`: `install.esd` (`wim2esd = 1`) + 7-Zip sıkıştırmasız bölme (`-mx0`). En küçük ISO boyutunu üretir (~4 GB), ancak sıkıştırma nedeniyle derleme daha uzun sürer.
   * `WIM (büyük boyut, hızlı)`: `install.wim` (`wim2esd = 0`) + 7-Zip düşük/hızlı sıkıştırma (`-mx3`). ISO WIM formatında kalır, indirilecek Release parçaları biraz küçültülür.
-  * `ESD (küçük boyut, yavaş)`: `install.esd` (`wim2esd = 1`) + 7-Zip sıkıştırmasız bölme (`-mx0`). En küçük ISO boyutunu üretir (~4 GB), ancak sıkıştırma nedeniyle derleme daha uzun sürer.
+  * `KAPALI (sıkıştırmasız)`: `install.wim` (`wim2esd = 0`) + 7-Zip sıkıştırmasız bölme (`-mx0`). Ekstra sıkıştırma yapmaz, en hızlı derlemedir.
 * **`skip_edge`** *(varsayılan: açık)*: Edge kurulumunu atlar (`SkipEdge = 1`).
 * **`skip_webview`** *(varsayılan: açık)*: WebView kurulumunu atlar (`SkipWebView = 1`).
 * **`net35`** *(varsayılan: kapalı)*: `.NET Framework 3.5` entegre eder (`Net35 = 1`).
