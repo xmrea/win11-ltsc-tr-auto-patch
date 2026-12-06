@@ -8,15 +8,30 @@ on:
         type: boolean
         required: false
         default: false
-      ini_mode:
-        description: "W10UI.ini modu (esd=küçük ESD, wim=hızlı WIM, default=repo varsayılanı)"
+      compression_type:
+        description: "Sıkıştırma türü"
         type: choice
         required: false
-        default: "esd"
+        default: "KAPALI (varsayılan)"
         options:
-          - esd
-          - wim
-          - default
+          - "KAPALI (varsayılan)"
+          - "WIM (büyük boyut, hızlı)"
+          - "ESD (küçük boyut, yavaş)"
+      skip_edge:
+        description: "Edge kurulumunu atla (SkipEdge=1)"
+        type: boolean
+        required: false
+        default: true
+      skip_webview:
+        description: "WebView kurulumunu atla (SkipWebView=1)"
+        type: boolean
+        required: false
+        default: true
+      net35:
+        description: ".NET Framework 3.5 entegre et (Net35=1)"
+        type: boolean
+        required: false
+        default: false
   schedule:
     - cron: "0 6 * * *"  # Her gün 09:00 TR saatinde yeni kümülatif güncelleme kontrolü
 
@@ -38,7 +53,7 @@ jobs:
     outputs:
       matrix: ${{ steps.gen.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Cleanup old runs
         env:
@@ -120,7 +135,7 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Start workflow
         shell: pwsh
@@ -258,17 +273,47 @@ jobs:
             Dismount-DiskImage -ImagePath $iso.FullName -ErrorAction SilentlyContinue
           }
 
-      - name: Copy custom W10UI.ini (optional)
+      - name: Configure W10UI.ini and compression
+        id: config
         if: steps.check.outputs.run == 'true'
         shell: pwsh
         run: |
-          $mode = "${{ inputs.ini_mode }}"
-          if (-not $mode) { $mode = "esd" }
-          if ($mode -eq "esd") {
+          if ("${{ github.event_name }}" -eq "schedule") {
+            $compType    = "KAPALI (varsayılan)"
+            $skipEdge    = "1"
+            $skipWebView = "1"
+            $enableNet35 = "0"
+          } else {
+            $compType    = "${{ inputs.compression_type }}"
+            $skipEdge    = if ("${{ inputs.skip_edge }}" -eq "true") { "1" } else { "0" }
+            $skipWebView = if ("${{ inputs.skip_webview }}" -eq "true") { "1" } else { "0" }
+            $enableNet35 = if ("${{ inputs.net35 }}" -eq "true") { "1" } else { "0" }
+          }
+
+          if ($compType -like "ESD*") {
+            $useEsd     = "1"
+            $sevenZipMx = "-mx0"
             Copy-Item "${{ github.workspace }}\myini\W10UI.ini" "${{ github.workspace }}\patcher\W10UI.ini" -Force
-          } elseif ($mode -eq "wim") {
+          } elseif ($compType -like "WIM*") {
+            $useEsd     = "0"
+            $sevenZipMx = "-mx3"
+            Copy-Item "${{ github.workspace }}\ini\W10UI.ini" "${{ github.workspace }}\patcher\W10UI.ini" -Force
+          } else {
+            $useEsd     = "0"
+            $sevenZipMx = "-mx0"
             Copy-Item "${{ github.workspace }}\ini\W10UI.ini" "${{ github.workspace }}\patcher\W10UI.ini" -Force
           }
+
+          $iniPath = "${{ github.workspace }}\patcher\W10UI.ini"
+          $ini = Get-Content $iniPath -Raw
+          $ini = $ini -replace '(?m)^wim2esd\s*=.*$',     ("wim2esd       =" + $useEsd)
+          $ini = $ini -replace '(?m)^SkipEdge\s*=.*$',    ("SkipEdge      =" + $skipEdge)
+          $ini = $ini -replace '(?m)^SkipWebView\s*=.*$', ("SkipWebView   =" + $skipWebView)
+          $ini = $ini -replace '(?m)^Net35\s*=.*$',       ("Net35         =" + $enableNet35)
+          Set-Content -Path $iniPath -Value $ini -NoNewline
+
+          "sevenzip_mx=$sevenZipMx" >> $env:GITHUB_OUTPUT
+          Write-Host "Applied ($compType): wim2esd=$useEsd, 7z=$sevenZipMx, SkipEdge=$skipEdge, SkipWebView=$skipWebView, Net35=$enableNet35"
 
       - name: Run Start.cmd
         if: steps.check.outputs.run == 'true'
@@ -309,7 +354,7 @@ jobs:
 
           Push-Location patcher
           try {
-            & $sevenZip a "..\release\$newName.7z" "$newName" -v${{ env.SPLIT_SIZE }}
+            & $sevenZip a "..\release\$newName.7z" "$newName" ${{ steps.config.outputs.sevenzip_mx }} -v${{ env.SPLIT_SIZE }}
             if ($LASTEXITCODE -ne 0) { throw "7z split failed with exit code $LASTEXITCODE" }
           } finally {
             Pop-Location
