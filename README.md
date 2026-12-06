@@ -2,6 +2,14 @@
 
 Bu depo, orijinal **Türkçe (`tr-TR`) Windows 11 Enterprise LTSC 2024** ISO dosyasını Microsoft'un en güncel aylık kümülatif güncelleştirmeleriyle (Cumulative Update / SSU / .NET / WinRE) otomatik olarak entegre edip **GitHub Releases** üzerinde yayınlar.
 
+## İndirme ve Kullanım
+
+1. Releases sayfasından aynı sürüme ait tüm `.7z.001`, `.7z.002`, ... dosyalarını aynı klasöre indirin.
+2. **7-Zip** ile sadece `.7z.001` dosyasına sağ tıklayıp **Extract Here / Buraya Ayıkla** deyin.
+3. Çıkan `.iso` dosyasının SHA-256 değerini Release açıklamasındaki değerle karşılaştırıp doğrulayabilirsiniz.
+
+---
+
 ## Nasıl Çalışır?
 
 1. **Güncelleme Kontrolü (`schedule` / `workflow_dispatch`):**
@@ -16,12 +24,6 @@ Bu depo, orijinal **Türkçe (`tr-TR`) Windows 11 Enterprise LTSC 2024** ISO dos
 4. **Paketleme ve Yayınlama:**
    * GitHub Releases tek dosya sınırını (2 GB) aşmamak için güncel ISO'yu `7-Zip` ile 2000 MB'lık `.7z.001`, `.7z.002` parçalarına böler, SHA-256 özetini ekler ve yeni Release oluşturur.
 
-## İndirilen Parçalar Nasıl Birleştirilir?
-
-1. Releases sayfasından aynı sürüme ait tüm `.7z.001`, `.7z.002`, ... dosyalarını aynı klasöre indirin.
-2. **7-Zip** ile sadece `.7z.001` dosyasına sağ tıklayıp **Extract Here / Buraya Ayıkla** deyin.
-3. Çıkan `.iso` dosyasının SHA-256 değerini Release açıklamasındaki değerle karşılaştırıp doğrulayabilirsiniz.
-
 ## Manuel Çalıştırma Seçenekleri
 
 Actions sekmesinden **Run workflow** dediğinizde iki seçenek sunulur:
@@ -30,9 +32,7 @@ Actions sekmesinden **Run workflow** dediğinizde iki seçenek sunulur:
   * `wim` *(varsayılan)*: `ini/W10UI.ini` kullanır (`install.wim`, daha hızlı derleme).
   * `esd`: `myini/W10UI.ini` kullanır (`install.esd`, daha küçük ISO boyutu).
   * `default`: `Win_ISO_Patching_Scripts` içindeki varsayılan yapılandırmayı kullanır.
-
-## Kurulum Notu
-
+    
 Workflow'un otomatik tag ve Release oluşturabilmesi için depo ayarlarından:
 `Settings → Actions → General → Workflow permissions` bölümünde **Read and write permissions** seçeneğinin aktif olması gerekir.
 
