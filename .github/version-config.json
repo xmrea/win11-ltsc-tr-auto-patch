@@ -12,9 +12,8 @@
         "tr-TR": {
             "26100": {
                 "release_tag": "Windows_11_LTSC_2024_X64_TR-TR",
-                "expected_hash": "60de55d7980613bb52e8c8c55d9357bdfe3446df3803ec1b23b40ffc4b3eaa48",
-                "remote_url": "https://buzzheavier.com/b1aocavpcx17",
-                "fallback_url": "https://drive.massgrave.dev/tr-tr_windows_11_enterprise_ltsc_2024_x64_dvd_27bdab81.iso"
+                "base_tag": "base-ltsc2024-tr",
+                "expected_hash": "60de55d7980613bb52e8c8c55d9357bdfe3446df3803ec1b23b40ffc4b3eaa48"
             }
         }
     }
